@@ -148,9 +148,9 @@ export function ResourcePage() {
       .then((doubanRes) => {
         if (doubanRes) setDoubanInfo(doubanRes.data);
       })
-      .catch(noop);
+      .catch((error) => handleApiErrorSilent(error));
 
-    postMetrics("resource").catch(noop);
+    postMetrics("resource").catch((error) => handleApiErrorSilent(error));
 
     return () => {
       cancelGetResourceByID();
@@ -159,7 +159,7 @@ export function ResourcePage() {
   }, [enqueueSnackbar, id, location.search]);
 
   const handleBack = () => {
-    postMetrics("backOld").catch(noop).catch(noop);
+    postMetrics("backOld").catch((error) => handleApiErrorSilent(error));
     gtag("event", "back_old", { resource_id: id });
   };
 

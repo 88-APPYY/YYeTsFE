@@ -6,7 +6,7 @@ import { useLocation } from "react-router-dom";
 import clsx from "clsx";
 
 import { getNotifications, NoticeItem, patchNotifications } from "API";
-import { formatComment, noop } from "utils";
+import { formatComment, handleApiErrorSilent } from "utils";
 import { useGoResourcePage } from "hooks";
 import { useStyles } from "./Styled";
 
@@ -32,7 +32,7 @@ export function Notification() {
         setReadCount(res.data.read_count);
         setUnReadCount(res.data.unread_count);
       })
-      .catch(noop);
+      .catch((error) => handleApiErrorSilent(error));
     setPage(1);
   }, [location]);
 
@@ -43,12 +43,12 @@ export function Notification() {
           setReadList((pre) => res.data.read_item.concat(pre));
           setUnReadList((pre) => res.data.unread_item.concat(pre));
         })
-        .catch(noop);
+        .catch((error) => handleApiErrorSilent(error));
     }
   }, [total, page]);
 
   const handleClickComment = (notice: NoticeItem) => {
-    patchNotifications({ comment_id: notice.id, verb: "read" }).catch(noop);
+    patchNotifications({ comment_id: notice.id, verb: "read" }).catch((error) => handleApiErrorSilent(error));
     noticePopupState.close();
     toResourcePage(notice.resource_id, notice.id, "");
   };
