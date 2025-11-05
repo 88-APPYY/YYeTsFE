@@ -7,6 +7,7 @@ export * from "./setTitle";
 export * from "./formatData";
 export * from "./noop";
 export * from "./imageCrop";
+export * from "./errorHandler";
 
 export function ShowAdsense(): boolean {
   const data = useSelector((state: any) => state.adsenseState.data);

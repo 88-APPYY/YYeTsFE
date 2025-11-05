@@ -156,7 +156,7 @@ export function MePage(props: any) {
 
   React.useEffect(() => {
     setLoading(true);
-    postMetrics("me").catch(noop);
+    postMetrics("me").catch((error) => handleApiErrorSilent(error));
 
     getLike()
       .then((res) => {
@@ -198,22 +198,28 @@ export function MePage(props: any) {
       category = target.parentNode.dataset.category;
     }
 
+    // 保存原始状态，用于失败时回滚
+    const originalLikeList = { ...likeList };
+
+    // 先更新UI状态
+    setLikeList((pre) => {
+      const newList = pre;
+      newList[category!] = newList[category!].filter((item) => item.id !== Number(id));
+      return { ...newList };
+    });
+
     patchLike({ resource_id: id as string })
       .then((res) => {
         enqueueSnackbar(res.data, { variant: "success" });
-        setLikeList((pre) => {
-          const newList = pre;
-          newList[category!] = newList[category!].filter((item) => item.id !== Number(id));
-
-          return { ...newList };
-        });
       })
       .catch((err) => {
         enqueueSnackbar(err.message, { variant: "error" });
+        // API调用失败，回滚UI状态
+        setLikeList(originalLikeList);
       });
 
     gtag("event", "remove_from_favorite", { resource_id: id, form: "me" });
-    postMetrics("unFavorite").catch(noop);
+    postMetrics("unFavorite").catch((error) => handleApiErrorSilent(error));
   };
 
   if (loading)

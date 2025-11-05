@@ -138,17 +138,23 @@ export function Info(props: InfoPropTypes) {
       postMetrics("unFavorite").catch(noop);
     }
 
+    // 保存原始状态，用于失败时回滚
+    const originalIsLike = isLike;
+
+    // 先更新UI状态
+    setIsLike((pre) => !pre);
     setLikeLoading(true);
+
     patchLike({ resource_id: id })
       .then((res) => {
         setLikeLoading(false);
-        setIsLike((pre) => !pre);
-
         enqueueSnackbar(res.data, { variant: "success" });
       })
       .catch((error) => {
         setLikeLoading(false);
         enqueueSnackbar(error.message, { variant: "error" });
+        // API调用失败，回滚UI状态
+        setIsLike(originalIsLike);
       });
   };
 

@@ -18,7 +18,7 @@ export function HomePage() {
   const classes = useStyles();
 
   React.useEffect(() => {
-    postMetrics("home").catch(noop);
+    postMetrics("home").catch((error) => handleApiErrorSilent(error));
   }, []);
 
   const handleClick = (event: any) => {
