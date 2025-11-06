@@ -12,7 +12,13 @@ import {
   Theme,
   InputAdornment,
   Typography,
+  List,
+  ListItem,
+  ListItemText,
+  IconButton,
+  Paper,
 } from "@material-ui/core";
+import { Delete as DeleteIcon } from "@material-ui/icons";
 import { useSnackbar } from "notistack";
 import { useFormik } from "formik";
 import { useHistory, useLocation } from "react-router-dom";
@@ -63,6 +69,10 @@ const useStyles = makeStyles((theme: Theme) =>
         marginLeft: theme.spacing(4),
       },
     },
+    historyPaper: {
+      marginTop: theme.spacing(1),
+      marginBottom: theme.spacing(2),
+    },
   }),
 );
 
@@ -83,6 +93,42 @@ export function SearchPage() {
   const [subtitleList, setSubtitleList] = React.useState<Array<SubtitleResult>>([]);
   const [commentList, setCommentList] = React.useState<Array<CommentResult>>([]);
   const [select, setSelect] = React.useState<string>("default");
+  const [searchHistory, setSearchHistory] = React.useState<string[]>([]);
+  const [showHistory, setShowHistory] = React.useState<boolean>(false);
+
+  // 加载搜索历史
+  React.useEffect(() => {
+    const history = localStorage.getItem("searchHistory");
+    if (history) {
+      setSearchHistory(JSON.parse(history));
+    }
+  }, []);
+
+  // 保存搜索历史
+  const saveSearchHistory = (keyword: string) => {
+    if (!keyword.trim()) return;
+    
+    const newHistory = [
+      keyword,
+      ...searchHistory.filter(item => item !== keyword)
+    ].slice(0, 10); // 最多保存10条历史记录
+    
+    setSearchHistory(newHistory);
+    localStorage.setItem("searchHistory", JSON.stringify(newHistory));
+  };
+
+  // 删除搜索历史
+  const deleteSearchHistory = (keyword: string) => {
+    const newHistory = searchHistory.filter(item => item !== keyword);
+    setSearchHistory(newHistory);
+    localStorage.setItem("searchHistory", JSON.stringify(newHistory));
+  };
+
+  // 清空搜索历史
+  const clearSearchHistory = () => {
+    setSearchHistory([]);
+    localStorage.removeItem("searchHistory");
+  };
 
   const searchByKw = (search: string, type: string = "default") => {
     setTitle(`${search} - 搜索结果`);
@@ -117,6 +163,9 @@ export function SearchPage() {
       setMode("list");
       setListLoading(true);
 
+      // 保存搜索历史
+      saveSearchHistory(values.search);
+      
       searchByKw(values.search, select);
     },
   });
@@ -156,7 +205,12 @@ export function SearchPage() {
           className={classes.searchInput}
           autoFocus={!parsedQuery.keyword}
           value={formik.values.search}
-          onChange={formik.handleChange}
+          onChange={(e) => {
+            formik.handleChange(e);
+            setShowHistory(e.target.value === "" && searchHistory.length > 0);
+          }}
+          onFocus={() => setShowHistory(searchHistory.length > 0)}
+          onBlur={() => setTimeout(() => setShowHistory(false), 200)}
           error={formik.touched.search && Boolean(formik.errors.search)}
           helperText={formik.touched.search && formik.errors.search}
           autoComplete="off"
@@ -185,6 +239,43 @@ export function SearchPage() {
           搜索
         </Button>
       </form>
+
+      {/* 搜索历史 */}
+      {showHistory && searchHistory.length > 0 && (
+        <Paper elevation={3} className={classes.historyPaper}>
+          <List>
+            {searchHistory.map((keyword, index) => (
+              <ListItem
+                key={index}
+                onClick={() => {
+                  formik.setFieldValue("search", keyword);
+                  formik.handleSubmit();
+                }}
+                secondaryAction={
+                  <IconButton
+                    edge="end"
+                    aria-label="delete"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteSearchHistory(keyword);
+                    }}
+                  >
+                    <DeleteIcon />
+                  </IconButton>
+                }
+              >
+                <ListItemText primary={keyword} />
+              </ListItem>
+            ))}
+            <ListItem
+              onClick={clearSearchHistory}
+              style={{ color: "#f44336", cursor: "pointer" }}
+            >
+              <ListItemText primary="清空搜索历史" />
+            </ListItem>
+          </List>
+        </Paper>
+      )}
 
       {mode === "top" ? (
         <>
